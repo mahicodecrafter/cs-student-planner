@@ -1,0 +1,904 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CS Planner 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky command bar + tabbed workspace; terminal-meets-notebook look, dark first */
+:root{
+  --bg:#0b1016;--surface:#121a23;--surface2:#18232f;--line:#243445;--fg:#e6edf3;--muted:#8b9db2;
+  --accent:#38bdf8;--accent-ink:#04202e;--good:#4ade80;--warn:#fbbf24;--bad:#fb7185;
+  --heat0:#16222f;--heat1:#0c4a6e;--heat2:#0369a1;--heat3:#0ea5e9;--heat4:#7dd3fc;
+  --font-d:'Space Grotesk',system-ui,sans-serif;--font-b:'Inter',system-ui,sans-serif;--font-m:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f2f5f9;--surface:#ffffff;--surface2:#e9eff6;--line:#d2dce8;--fg:#0f1b28;--muted:#53657a;
+    --accent:#0369a1;--accent-ink:#ffffff;--good:#15803d;--warn:#b45309;--bad:#be123c;
+    --heat0:#e2eaf2;--heat1:#bae6fd;--heat2:#7dd3fc;--heat3:#0ea5e9;--heat4:#0369a1;color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f2f5f9;--surface:#ffffff;--surface2:#e9eff6;--line:#d2dce8;--fg:#0f1b28;--muted:#53657a;
+  --accent:#0369a1;--accent-ink:#ffffff;--good:#15803d;--warn:#b45309;--bad:#be123c;
+  --heat0:#e2eaf2;--heat1:#bae6fd;--heat2:#7dd3fc;--heat3:#0ea5e9;--heat4:#0369a1;color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{width:100%;max-width:1160px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 6px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{width:34px;height:34px;flex:none}
+.brand h1{font:700 1.2rem/1.1 var(--font-d);letter-spacing:-.01em}
+.brand p{font:400 11.5px/1.3 var(--font-m);color:var(--muted);margin-top:2px}
+.hdrR{display:flex;align-items:center;gap:10px}
+.lvl{display:flex;flex-direction:column;gap:3px;min-width:150px}
+.lvl .row{display:flex;justify-content:space-between;gap:8px;font:500 11px var(--font-m);color:var(--muted)}
+.lvl .row b{color:var(--accent);font-weight:700}
+.xpbar{height:6px;background:var(--heat0);border-radius:3px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.icon-btn{width:34px;height:34px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding-block:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:9px 12px;cursor:pointer;color:var(--muted);font:500 13.5px var(--font-b);white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding-block:18px 60px}
+.panel:not([hidden]){display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.g-hero{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g-rings{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.g-two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g-3{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+@media (max-width:760px){.g-hero{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;animation:rise .5s ease both}
+.grid>.card:nth-child(2){animation-delay:.06s}.grid>.card:nth-child(3){animation-delay:.12s}.grid>.card:nth-child(4){animation-delay:.18s}
+.lbl{font:500 11px var(--font-m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+h2{font:600 1.05rem var(--font-d);margin-bottom:12px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.mono{font-family:var(--font-m)}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface2);border:1px dashed var(--line);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.btn{background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;font:500 13px var(--font-b);transition:background .15s,transform .1s}
+.btn:hover{border-color:var(--accent)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn[aria-pressed="true"],.btn.on{border-color:var(--accent);color:var(--accent)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:80px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-bottom:8px}
+.frow.wide{grid-template-columns:minmax(0,1fr) auto}
+label.f{display:flex;flex-direction:column;gap:3px;font:500 11px var(--font-m);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+label.f input,label.f select{text-transform:none;letter-spacing:0;font:400 14px var(--font-b);color:var(--fg)}
+/* rings */
+.ringrow{display:flex;align-items:center;gap:14px}
+.ringbox{position:relative;width:96px;height:96px;flex:none}
+.ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringbox .track{stroke:var(--heat0)}
+.ringbox .val{transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)}
+.ringbox .rv{position:absolute;inset:0;display:grid;place-items:center;font:700 1.25rem var(--font-d)}
+.ringbox .rv small{font:500 .7rem var(--font-m);color:var(--muted)}
+.rtxt b{display:block;font:600 1rem var(--font-d)}
+.rtxt span{font-size:12.5px;color:var(--muted)}
+/* hero */
+.hero{position:relative;padding:0;overflow:hidden;min-height:230px}
+.hero .lbl{position:absolute;left:16px;top:14px;margin:0;z-index:2}
+#net{display:block;width:100%;height:230px}
+.heroTxt{position:absolute;left:16px;bottom:44px;font:700 3.2rem/1 var(--font-d);color:var(--fg);pointer-events:none}
+.heroTxt span{font-size:1.4rem;color:var(--accent)}
+.hero p{position:absolute;left:16px;right:16px;bottom:12px;font-size:13px;color:var(--muted)}
+/* bars */
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;align-items:end}
+.bcol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bstack{width:100%;max-width:36px;flex:1;display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:2px}
+.bstack i{display:block;width:100%;height:0;border-radius:3px;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.bcol span{font:500 10.5px var(--font-m);color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font:500 11px var(--font-m);color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+/* heatmap */
+.hscroll{overflow-x:auto;padding-bottom:6px}
+.heat{position:relative;padding-top:18px;width:max-content}
+.heat .months{position:absolute;top:0;left:0;height:16px;width:100%}
+.heat .months span{position:absolute;font:500 10px var(--font-m);color:var(--muted)}
+.hgrid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px}
+.hc{width:12px;height:12px;border-radius:2px;background:var(--heat0);border:0;padding:0;cursor:pointer}
+.hc[data-l="1"]{background:var(--heat1)}.hc[data-l="2"]{background:var(--heat2)}.hc[data-l="3"]{background:var(--heat3)}.hc[data-l="4"]{background:var(--heat4)}
+.hc.now{outline:2px solid var(--fg);outline-offset:1px}
+.hc.e{visibility:hidden}
+.hleg{display:flex;align-items:center;gap:4px;font:500 10.5px var(--font-m);color:var(--muted);margin-top:8px}
+.hleg i{width:12px;height:12px;border-radius:2px;display:inline-block}
+/* coach */
+.coach{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.coach li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;padding:9px 11px;background:var(--surface2);border-radius:8px;animation:rise .4s ease both}
+.coach li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--accent)}
+.coach li.warn::before{background:var(--warn)}.coach li.good::before{background:var(--good)}
+.tagai{display:inline-block;font:700 10px var(--font-m);letter-spacing:.08em;border:1px solid var(--accent);color:var(--accent);padding:1px 6px;border-radius:4px;margin-left:8px;vertical-align:2px}
+/* tasks */
+ul.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.task{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.task.done .ttitle{text-decoration:line-through;color:var(--muted)}
+.tmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.ttitle{overflow-wrap:anywhere}
+.tmeta{font:400 11.5px var(--font-m);color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.pri.high{color:var(--bad)}.pri.med{color:var(--warn)}.pri.low{color:var(--good)}
+.ex{color:var(--accent)}
+.check{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);background:transparent;cursor:pointer;display:grid;place-items:center;padding:0;transition:background .2s,border-color .2s}
+.check svg{width:14px;height:14px;fill:none;stroke:var(--accent-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .3s .05s}
+.check.on{background:var(--accent);border-color:var(--accent)}
+.check.on svg{stroke-dashoffset:0}
+.icon{flex:none;background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:4px 7px;border-radius:5px}
+.icon:hover{color:var(--bad);background:var(--surface2)}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:13.5px;border:1px dashed var(--line);border-radius:8px}
+/* calendar */
+.months-strip{display:flex;gap:4px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
+.months-strip::-webkit-scrollbar{display:none}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead h2{margin:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font:500 10.5px var(--font-m);color:var(--muted);text-align:center;padding-bottom:4px;text-transform:uppercase}
+.day{position:relative;aspect-ratio:1/0.92;min-height:46px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 5px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.day:hover{border-color:var(--accent)}
+.day.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.day.today .dn{background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:0 5px}
+.day.blank{visibility:hidden}
+.dn{font:500 12px var(--font-m);align-self:flex-start}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots i{width:6px;height:6px;border-radius:50%}
+.dfill{position:absolute;left:0;bottom:0;height:3px;width:calc(var(--f,0)*100%);background:var(--good);transition:width .6s}
+/* goals */
+.goal h3{font:600 1rem var(--font-d)}
+.ghead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:10px}
+.gmeta{font:400 11.5px var(--font-m);color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.pbar{height:10px;background:var(--heat0);border-radius:5px;overflow:hidden;margin-block:6px 12px;position:relative}
+.pbar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--good));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.pill{font:500 10.5px var(--font-m);padding:1px 7px;border-radius:10px;border:1px solid var(--line)}
+.pill.good{color:var(--good);border-color:var(--good)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+.ms{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px}
+.ms.done span{text-decoration:line-through;color:var(--muted)}
+.ms span{flex:1;min-width:0;overflow-wrap:anywhere}
+.addline{display:flex;gap:6px;margin-top:8px}
+/* habits */
+.hrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hname{flex:1;min-width:0}
+.hname b{font-weight:500;overflow-wrap:anywhere}
+.strip{display:flex;gap:3px;margin-top:5px}
+.strip i{width:12px;height:12px;border-radius:3px;background:var(--heat0)}
+.strip i.on{background:var(--good)}
+.streak{font:700 .95rem var(--font-m);color:var(--warn);white-space:nowrap}
+.datenav{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.datenav b{font:600 1rem var(--font-d)}
+/* study */
+.timer{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.timerRing{position:relative;width:150px;height:150px;flex:none}
+.timerRing svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timerRing .track{stroke:var(--heat0)}
+.timerRing .val{transition:stroke-dashoffset .3s linear}
+.timerRing .tt{position:absolute;inset:0;display:grid;place-items:center;font:700 2rem var(--font-m)}
+.tctl{display:flex;flex-direction:column;gap:10px;min-width:0;flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.subj h3{font:600 1rem var(--font-d)}
+/* AI lab */
+.road{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;margin-top:12px}
+.rm{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;animation:rise .4s ease both}
+.rm .mo{font:700 11px var(--font-m);color:var(--accent);letter-spacing:.08em}
+.rm b{display:block;font:600 .95rem var(--font-d);margin-block:2px 3px}
+.rm span{font-size:13px;color:var(--muted)}
+.aiout{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:90px;font-size:14px;margin-top:10px;overflow-wrap:anywhere}
+.aiout .cur{display:inline-block;width:7px;height:14px;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.prompt{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.prompt b{font:600 .92rem var(--font-d)}
+.prompt p{font:400 12.5px/1.5 var(--font-m);color:var(--muted)}
+.flipwrap{perspective:900px;margin-block:8px 12px}
+.flip{position:relative;height:190px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.flip.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;justify-content:center;background:var(--bg);overflow:auto}
+.face.back{transform:rotateY(180deg);border-color:var(--accent)}
+.face b{font:600 1.1rem/1.35 var(--font-d)}
+.face span{font:400 14px/1.5 var(--font-b)}
+.face small{font:500 10.5px var(--font-m);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+/* misc */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;z-index:50;width:min(92vw,420px);pointer-events:none}
+.toast{background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13.5px;animation:rise .3s ease both;transition:opacity .4s}
+.confetti{position:fixed;width:7px;height:7px;border-radius:2px;pointer-events:none;z-index:60;animation:pop .8s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sec h2{margin:0}
+@media (max-width:560px){.lvl{display:none}.heroTxt{font-size:2.6rem}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="top">
+  <div class="wrap topin">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="8" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M11 12l-4 5 4 5M23 12l4 5-4 5M19 10l-4 14" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1>CS Planner 2027</h1><p id="hdrSub"></p></div>
+    </div>
+    <div class="hdrR">
+      <div class="lvl" title="Experience grows with finished tasks, milestones, topics, habits and focus time">
+        <div class="row"><b id="lvlName">Hello World</b><span id="xpTxt"></span></div>
+        <div class="xpbar"><i id="xpFill"></i></div>
+      </div>
+      <button class="icon-btn" data-act="theme" aria-label="Switch between light and dark theme"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+  <nav class="wrap tabs" role="tablist" aria-label="Planner sections">
+    <button class="tab" role="tab" data-tab="dashboard">Dashboard</button>
+    <button class="tab" role="tab" data-tab="plan">Plan</button>
+    <button class="tab" role="tab" data-tab="goals">Goals</button>
+    <button class="tab" role="tab" data-tab="habits">Habits</button>
+    <button class="tab" role="tab" data-tab="study">Study</button>
+    <button class="tab" role="tab" data-tab="ai">AI Lab</button>
+  </nav>
+</div>
+<main class="wrap">
+  <section class="panel" id="p-dashboard" role="tabpanel" hidden></section>
+  <section class="panel" id="p-plan" role="tabpanel" hidden></section>
+  <section class="panel" id="p-goals" role="tabpanel" hidden></section>
+  <section class="panel" id="p-habits" role="tabpanel" hidden></section>
+  <section class="panel" id="p-study" role="tabpanel" hidden></section>
+  <section class="panel" id="p-ai" role="tabpanel" hidden></section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='csplanner2027.v1';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var pad=function(n){return String(n).padStart(2,'0')};
+var iso=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+var parse=function(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+var addDays=function(s,n){var d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+var daysBetween=function(a,b){return Math.round((parse(b)-parse(a))/864e5)};
+var fmt=function(s){return parse(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+var fmtShort=function(s){return parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+var Y0='2027-01-01',Y1='2027-12-31';
+var realToday=iso(new Date());
+var clampY=function(s){return s<Y0?Y0:s>Y1?Y1:s};
+var activeDate=clampY(realToday);
+var uid=function(){return Math.random().toString(36).slice(2,9)};
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var CATS={'DSA':205,'Projects':150,'Exams':35,'Placements':275,'AI/ML':330,'Open Source':95,'Health':180};
+var catColor=function(c){return 'hsl('+(CATS[c]!=null?CATS[c]:210)+' 70% 58%)'};
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var LEVELS=['Hello World','Syntax Sorcerer','Loop Wrangler','Stack Surfer','Heap Hero','Graph Walker','Kernel Hacker','Compiler Whisperer','Distributed Mind','Turing Legend'];
+
+/* ---------- state ---------- */
+function blank(){return {tasks:[],goals:[],habits:[],habitLog:{},subjects:[],focus:{},cards:{},theme:'',lastLevel:1}}
+function seed(){
+  var s=blank();
+  s.tasks=[
+    {id:uid(),title:'Solve 3 array problems',date:'2027-01-01',cat:'DSA',pri:'high',done:false,ex:1},
+    {id:uid(),title:'Set up GitHub portfolio repo',date:'2027-01-02',cat:'Projects',pri:'med',done:false,ex:1},
+    {id:uid(),title:'Skim the Attention Is All You Need intro',date:'2027-01-03',cat:'AI/ML',pri:'low',done:false,ex:1},
+    {id:uid(),title:'OS revision: process scheduling',date:'2027-01-04',cat:'Exams',pri:'med',done:false,ex:1},
+    {id:uid(),title:'Update resume with 2026 projects',date:'2027-01-05',cat:'Placements',pri:'high',done:false,ex:1}
+  ];
+  var ms=function(a){return a.map(function(t){return {id:uid(),t:t,done:false}})};
+  s.goals=[
+    {id:uid(),title:'Reach 300 LeetCode problems',cat:'DSA',deadline:'2027-06-30',ms:ms(['100 solved','200 solved','300 solved']),ex:1},
+    {id:uid(),title:'Ship an ML project to production',cat:'AI/ML',deadline:'2027-05-31',ms:ms(['Pick a dataset','Train a baseline','Deploy a demo']),ex:1},
+    {id:uid(),title:'Land a summer internship',cat:'Placements',deadline:'2027-03-31',ms:ms(['Resume ready','20 applications sent','5 mock interviews']),ex:1}
+  ];
+  s.habits=[{id:uid(),name:'Code for one hour',ex:1},{id:uid(),name:'Read a paper or article',ex:1},{id:uid(),name:'Walk or workout',ex:1}];
+  var sub=function(n,h,t){return {id:uid(),name:n,hue:h,minutes:0,topics:t.map(function(x){return {id:uid(),t:x,done:false}}),ex:1}};
+  s.subjects=[
+    sub('Data Structures',205,['Arrays and strings','Linked lists','Trees','Graphs','Dynamic programming']),
+    sub('Operating Systems',35,['Processes','Memory management','File systems','Deadlocks']),
+    sub('Databases',150,['ER model','SQL joins','Normalization','Transactions']),
+    sub('Machine Learning',330,['Linear regression','Classification','Neural networks','Evaluation metrics'])
+  ];
+  return s;
+}
+var S=load();
+function load(){
+  try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&Array.isArray(o.tasks))return Object.assign(blank(),o)}}catch(e){}
+  return seed();
+}
+var warned=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){
+    if(!warned){warned=true;toast('Browser storage is unavailable here, so changes will not survive closing this page.')}
+  }
+}
+function applyTheme(){
+  var r=document.documentElement;
+  if(S.theme)r.setAttribute('data-theme',S.theme);else r.removeAttribute('data-theme');
+}
+
+/* ---------- derived numbers ---------- */
+var PRI_XP={high:20,med:12,low:8};
+function counts(){
+  var ms=0,msAll=0,tp=0,tpAll=0;
+  S.goals.forEach(function(g){g.ms.forEach(function(m){msAll++;if(m.done)ms++})});
+  S.subjects.forEach(function(s){s.topics.forEach(function(t){tpAll++;if(t.done)tp++})});
+  var hc=0;Object.keys(S.habitLog).forEach(function(k){hc+=S.habitLog[k].length});
+  var fm=0;Object.keys(S.focus).forEach(function(k){fm+=S.focus[k]});
+  var td=S.tasks.filter(function(t){return t.done});
+  return {ms:ms,msAll:msAll,tp:tp,tpAll:tpAll,hc:hc,fm:fm,td:td.length,tAll:S.tasks.length,
+    xp:td.reduce(function(a,t){return a+(PRI_XP[t.pri]||10)},0)+ms*15+tp*8+hc*5+Math.round(fm*0.8)};
+}
+function levelInfo(xp){
+  var lvl=Math.floor(Math.sqrt(xp/40))+1,lo=40*Math.pow(lvl-1,2),hi=40*Math.pow(lvl,2);
+  return {lvl:lvl,name:LEVELS[Math.min(lvl-1,LEVELS.length-1)],pct:(xp-lo)/(hi-lo),toNext:hi-xp};
+}
+function habitDone(d,id){var a=S.habitLog[d];return !!a&&a.indexOf(id)>-1}
+function streak(id){
+  var d=habitDone(activeDate,id)?activeDate:addDays(activeDate,-1),n=0;
+  while(habitDone(d,id)){n++;d=addDays(d,-1)}
+  return n;
+}
+function habit7(){
+  if(!S.habits.length)return null;
+  var c=0;for(var i=0;i<7;i++){var a=S.habitLog[addDays(activeDate,-i)]||[];c+=a.filter(function(id){return S.habits.some(function(h){return h.id===id})}).length}
+  return c/(7*S.habits.length);
+}
+function subPct(s){return s.topics.length?s.topics.filter(function(t){return t.done}).length/s.topics.length:0}
+function goalPct(g){return g.ms.length?g.ms.filter(function(m){return m.done}).length/g.ms.length:0}
+function overall(c){
+  var p=[];
+  if(c.msAll)p.push(c.ms/c.msAll);
+  if(c.tAll)p.push(c.td/c.tAll);
+  if(c.tpAll)p.push(c.tp/c.tpAll);
+  var h=habit7();if(h!==null)p.push(h);
+  return p.length?Math.round(100*p.reduce(function(a,b){return a+b},0)/p.length):0;
+}
+function dayParts(d){
+  var t=S.tasks.filter(function(x){return x.done&&x.doneOn===d}).length;
+  return {t:t,h:(S.habitLog[d]||[]).length,f:(S.focus[d]||0)};
+}
+function score(d){var p=dayParts(d);return p.t+p.h*0.5+p.f/25}
+function yearInfo(){
+  if(realToday<Y0){var n=daysBetween(realToday,Y0);return {pct:0,big:'T-'+n,small:'days',line:n+' days until 1 January 2027'}}
+  if(realToday>Y1)return {pct:100,big:'365',small:'days',line:'2027 is complete'};
+  var d=daysBetween(Y0,realToday)+1;
+  return {pct:Math.round(d/365*100),big:String(d),small:'of 365',line:(365-d)+' days left in 2027'};
+}
+
+/* ---------- ui helpers ---------- */
+function toast(msg){
+  var t=document.createElement('div');t.className='toast';t.textContent=msg;$('#toasts').appendChild(t);
+  setTimeout(function(){t.style.opacity='0'},3200);setTimeout(function(){t.remove()},3700);
+}
+function burst(el){
+  if(reduced||!el)return;
+  var r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  var cols=['var(--accent)','var(--good)','var(--warn)','var(--bad)'];
+  for(var i=0;i<16;i++){
+    var p=document.createElement('i');p.className='confetti';
+    var a=Math.random()*6.283,d=40+Math.random()*60;
+    p.style.left=cx+'px';p.style.top=cy+'px';p.style.background=cols[i%4];
+    p.style.setProperty('--dx',Math.cos(a)*d+'px');p.style.setProperty('--dy',Math.sin(a)*d-20+'px');
+    p.style.setProperty('--r',Math.round(Math.random()*540)+'deg');
+    document.body.appendChild(p);setTimeout(function(q){q.remove()}.bind(null,p),900);
+  }
+}
+function ringHTML(pct,color,label){
+  var C=263.9;
+  return '<div class="ringbox"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42" fill="none" stroke-width="9"/><circle class="val" cx="50" cy="50" r="42" fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+C+'" style="stroke-dashoffset:'+C+'" data-pct="'+pct+'"/></svg><div class="rv">'+label+'</div></div>';
+}
+function animateIn(root){
+  var go=function(){
+    $$('.ringbox .val',root).forEach(function(c){c.style.strokeDashoffset=263.9*(1-Math.min(100,+c.dataset.pct)/100)});
+    $$('[data-w]',root).forEach(function(e){e.style.width=e.dataset.w+'%'});
+    $$('[data-h]',root).forEach(function(e){e.style.height=e.dataset.h+'px'});
+  };
+  requestAnimationFrame(function(){requestAnimationFrame(go)});
+  $$('[data-count]',root).forEach(function(e){
+    var to=+e.dataset.count;
+    if(reduced||!to){e.textContent=to;return}
+    var t0=performance.now();
+    (function step(t){var k=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)})(t0);
+  });
+}
+
+/* ---------- tasks ---------- */
+var sel=activeDate,viewMonth=parse(activeDate).getMonth();
+function tasksOn(d){return S.tasks.filter(function(t){return t.date===d})}
+function taskRow(t){
+  return '<li class="task'+(t.done?' done':'')+'"><button class="check'+(t.done?' on':'')+'" data-act="toggleTask" data-id="'+t.id+'" aria-pressed="'+!!t.done+'" aria-label="'+(t.done?'Mark not done: ':'Mark done: ')+esc(t.title)+'"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button>'+
+  '<div class="tmain"><span class="ttitle">'+esc(t.title)+'</span><span class="tmeta"><i class="dot" style="background:'+catColor(t.cat)+'"></i>'+esc(t.cat)+' · <span class="pri '+t.pri+'">'+(t.pri==='med'?'medium':t.pri)+'</span> · '+fmtShort(t.date)+(t.ex?' · <span class="ex">example</span>':'')+'</span></div>'+
+  '<button class="icon" data-act="delTask" data-id="'+t.id+'" aria-label="Delete task">×</button></li>';
+}
+function catOptions(){return Object.keys(CATS).map(function(c){return '<option>'+c+'</option>'}).join('')}
+
+/* ---------- insights (runs locally) ---------- */
+function insights(){
+  var out=[],c=counts();
+  if(realToday<Y0)out.push(['info',daysBetween(realToday,Y0)+' days until 2027 starts. The planner is in preview mode, so anything you add now is ready for 1 January.']);
+  if(!S.goals.length)out.push(['warn','No goals yet. Add three for the year, or generate a roadmap in the AI Lab tab.']);
+  var od=S.tasks.filter(function(t){return !t.done&&t.date<activeDate}).length;
+  if(od)out.push(['warn',od+(od>1?' tasks are':' task is')+' overdue. Finish or reschedule them before adding more.']);
+  var td=S.tasks.filter(function(t){return !t.done&&t.date===activeDate}).length;
+  if(td)out.push(['info',td+' open task'+(td>1?'s':'')+' on '+fmtShort(activeDate)+'. Start with the highest priority one.']);
+  var subs=S.subjects.filter(function(s){return s.topics.length}).map(function(s){return {s:s,p:subPct(s)}}).sort(function(a,b){return a.p-b.p});
+  if(subs.length>1&&subs[0].p<subs[subs.length-1].p)out.push(['info',subs[0].s.name+' is your slowest subject at '+Math.round(subs[0].p*100)+'%. Give it your next two focus sessions.']);
+  var f7=0;for(var i=0;i<7;i++)f7+=S.focus[addDays(activeDate,-i)]||0;
+  if(S.subjects.length||S.tasks.length){
+    if(f7<100)out.push(['info',f7+' focus minutes in the last 7 days. Two 25-minute sessions a day takes you past 300.']);
+    else out.push(['good',f7+' focus minutes this week. Keep the rhythm.']);
+  }
+  var best=Math.max.apply(null,[0].concat(S.habits.map(function(h){return streak(h.id)})));
+  if(best>=3)out.push(['good',best+'-day habit streak. Protect it today.']);
+  for(var k=0;k<S.goals.length;k++){
+    var g=S.goals[k];if(!g.ms.length||goalPct(g)>=1)continue;
+    var tot=Math.max(1,daysBetween(Y0,g.deadline)),el=Math.max(0,daysBetween(Y0,activeDate));
+    if(realToday>=Y0&&goalPct(g)<el/tot-0.15){out.push(['warn','"'+g.title+'" is behind schedule. Break the next milestone into three tasks this week.']);break}
+  }
+  if(!out.length)out.push(['good','Everything is on track. Pick a stretch goal for this month.']);
+  return out.slice(0,5);
+}
+
+/* ---------- dashboard ---------- */
+var netRAF=0;
+function stopNet(){cancelAnimationFrame(netRAF)}
+function startNet(pct){
+  stopNet();
+  var cv=$('#net');if(!cv)return;
+  var ctx=cv.getContext('2d'),dpr=Math.min(window.devicePixelRatio||1,2);
+  var layers=[4,6,6,3],W=0,H=0,nodes=[],edges=[],pulses=[],lit=0;
+  function layout(){
+    W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    nodes=[];edges=[];
+    layers.forEach(function(n,li){for(var i=0;i<n;i++)nodes.push({l:li,x:W*(0.12+0.76*li/(layers.length-1)),y:20+(H-40)*((i+1)/(n+1))*0.85,i:nodes.length})});
+    nodes.forEach(function(a){nodes.forEach(function(b){if(b.l===a.l+1)edges.push([a,b])})});
+    lit=Math.round(nodes.length*pct/100);
+    nodes.forEach(function(n,k){n.lit=k<lit});
+  }
+  layout();
+  function frame(t){
+    if(!cv.isConnected||cv.clientWidth===0)return;
+    if(cv.clientWidth!==W)layout();
+    var cs=getComputedStyle(document.documentElement),acc=cs.getPropertyValue('--accent').trim(),line=cs.getPropertyValue('--line').trim(),mut=cs.getPropertyValue('--muted').trim();
+    ctx.clearRect(0,0,W,H);
+    edges.forEach(function(e){var on=e[0].lit&&e[1].lit;ctx.beginPath();ctx.moveTo(e[0].x,e[0].y);ctx.lineTo(e[1].x,e[1].y);ctx.strokeStyle=on?acc:line;ctx.globalAlpha=on?0.5:0.8;ctx.lineWidth=1;ctx.stroke()});
+    ctx.globalAlpha=1;
+    if(!reduced&&Math.random()<0.09){var le=edges.filter(function(e){return e[0].lit&&e[1].lit});if(le.length)pulses.push({e:le[Math.floor(Math.random()*le.length)],p:0})}
+    for(var i=pulses.length-1;i>=0;i--){var q=pulses[i];q.p+=0.016;if(q.p>=1){pulses.splice(i,1);continue}
+      ctx.beginPath();ctx.arc(q.e[0].x+(q.e[1].x-q.e[0].x)*q.p,q.e[0].y+(q.e[1].y-q.e[0].y)*q.p,3,0,7);ctx.fillStyle=acc;ctx.fill()}
+    nodes.forEach(function(n){
+      var r=n.lit?6+(reduced?0:Math.sin(t/450+n.i)*1.3):5;
+      ctx.beginPath();ctx.arc(n.x,n.y,r,0,7);ctx.fillStyle=n.lit?acc:'transparent';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=n.lit?acc:mut;ctx.stroke();
+    });
+    if(!reduced)netRAF=requestAnimationFrame(frame);
+  }
+  netRAF=requestAnimationFrame(frame);
+}
+function heatHTML(){
+  var cells=[],first=parse(Y0),lead=(first.getDay()+6)%7,i;
+  for(i=0;i<lead;i++)cells.push('<i class="hc e"></i>');
+  var monthPos=[];
+  for(i=0;i<365;i++){
+    var d=addDays(Y0,i),dt=parse(d);
+    if(dt.getDate()===1)monthPos.push([dt.getMonth(),Math.floor((i+lead)/7)]);
+    var s=score(d),l=s===0?0:s<=1?1:s<=2.5?2:s<=4.5?3:4;
+    cells.push('<button class="hc'+(d===activeDate?' now':'')+'" data-l="'+l+'" data-act="heatSel" data-date="'+d+'" title="'+fmt(d)+(s?' · activity '+(Math.round(s*10)/10):'')+'" aria-label="'+fmt(d)+'"></button>');
+  }
+  var labels=monthPos.map(function(m){return '<span style="left:'+(m[1]*15)+'px">'+MONTHS[m[0]]+'</span>'}).join('');
+  return '<div class="hscroll"><div class="heat"><div class="months">'+labels+'</div><div class="hgrid">'+cells.join('')+'</div></div></div>'+
+  '<div class="hleg">Less <i style="background:var(--heat0)"></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--heat3)"></i><i style="background:var(--heat4)"></i> More</div>';
+}
+function barsHTML(){
+  var days=[],max=1,i;
+  for(i=6;i>=0;i--){var d=addDays(activeDate,-i),p=dayParts(d);days.push({d:d,t:p.t,h:p.h*0.5,f:p.f/25});max=Math.max(max,p.t+p.h*0.5+p.f/25)}
+  var scale=105/max;
+  return '<div class="bars">'+days.map(function(x){
+    return '<div class="bcol"><div class="bstack"><i style="background:var(--accent)" data-h="'+Math.round(x.t*scale)+'"></i><i style="background:var(--good)" data-h="'+Math.round(x.h*scale)+'"></i><i style="background:var(--warn)" data-h="'+Math.round(x.f*scale)+'"></i></div><span>'+parse(x.d).toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2)+' '+parse(x.d).getDate()+'</span></div>';
+  }).join('')+'</div><div class="legend"><span><i style="background:var(--accent)"></i>Tasks done</span><span><i style="background:var(--good)"></i>Habits</span><span><i style="background:var(--warn)"></i>Focus</span></div>';
+}
+function renderDash(){
+  var c=counts(),ov=overall(c),yr=yearInfo(),h7=habit7(),el=$('#p-dashboard');
+  var hasEx=S.tasks.concat(S.goals,S.habits,S.subjects).some(function(x){return x.ex});
+  var msg=ov===0?'Every node lights up as you finish tasks, milestones, topics and habits.':ov<40?'The network is waking up. Keep feeding it small wins.':ov<80?'Most of the layers are active now.':'Fully trained. Time to set harder goals.';
+  var pG=c.msAll?c.ms/c.msAll:0,pT=c.tAll?c.td/c.tAll:0,pS=c.tpAll?c.tp/c.tpAll:0,pH=h7===null?0:h7;
+  var todays=tasksOn(activeDate);
+  el.innerHTML=
+  (hasEx?'<div class="banner"><span>Example data is loaded so you can see how everything works.</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>':'')+
+  '<div class="grid g-hero"><div class="card hero"><div class="lbl">Overall progress</div><canvas id="net" role="img" aria-label="Neural network graphic. More nodes light up as your progress grows."></canvas><div class="heroTxt"><b data-count="'+ov+'">0</b><span>%</span></div><p>'+msg+'</p></div>'+
+  '<div class="card"><div class="lbl">2027 clock</div><div class="ringrow">'+ringHTML(yr.pct,'var(--warn)','<div style="text-align:center"><div>'+yr.big+'</div><small>'+yr.small+'</small></div>')+'<div class="rtxt"><b>'+yr.line+'</b><span>Planner is showing '+fmt(activeDate)+'</span></div></div></div></div>'+
+  '<div class="grid g-rings">'+
+  '<div class="card"><div class="lbl">Goals</div><div class="ringrow">'+ringHTML(pG*100,'var(--accent)',Math.round(pG*100)+'<small>%</small>')+'<div class="rtxt"><b>'+c.ms+' of '+c.msAll+'</b><span>milestones reached</span></div></div></div>'+
+  '<div class="card"><div class="lbl">Tasks</div><div class="ringrow">'+ringHTML(pT*100,'var(--good)',Math.round(pT*100)+'<small>%</small>')+'<div class="rtxt"><b>'+c.td+' of '+c.tAll+'</b><span>tasks finished</span></div></div></div>'+
+  '<div class="card"><div class="lbl">Study topics</div><div class="ringrow">'+ringHTML(pS*100,'var(--bad)',Math.round(pS*100)+'<small>%</small>')+'<div class="rtxt"><b>'+c.tp+' of '+c.tpAll+'</b><span>topics covered</span></div></div></div>'+
+  '<div class="card"><div class="lbl">Habits, 7 days</div><div class="ringrow">'+ringHTML(pH*100,'var(--warn)',Math.round(pH*100)+'<small>%</small>')+'<div class="rtxt"><b>'+Math.max.apply(null,[0].concat(S.habits.map(function(h){return streak(h.id)})))+' day streak</b><span>best current habit</span></div></div></div>'+
+  '</div>'+
+  '<div class="grid g-two"><div class="card"><div class="lbl">Last 7 days</div>'+barsHTML()+'</div>'+
+  '<div class="card"><h2>AI coach<span class="tagai">ON DEVICE</span></h2><ul class="coach">'+insights().map(function(i,k){return '<li class="'+i[0]+'" style="animation-delay:'+(k*80)+'ms">'+esc(i[1])+'</li>'}).join('')+'</ul></div></div>'+
+  '<div class="card" style="margin-bottom:14px"><div class="lbl">2027 activity, one square per day</div>'+heatHTML()+'</div>'+
+  '<div class="grid g-two"><div class="card"><h2>'+fmt(activeDate)+'</h2>'+(todays.length?'<ul class="tasks">'+todays.map(taskRow).join('')+'</ul>':'<div class="empty">Nothing scheduled. Add a task in the Plan tab.</div>')+'</div>'+
+  '<div class="card"><h2>Your data</h2><p class="muted small" style="margin-bottom:10px">Everything is saved in this browser only. No account, no server. Copy a backup to move it to another device.</p>'+
+  '<textarea id="bk" aria-label="Backup data" placeholder="Paste a backup here to restore it"></textarea><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="bkCopy">Copy backup</button><button class="btn sm" data-act="bkRestore">Restore from pasted text</button><button class="btn sm" data-act="bkReset" id="bkReset">Reset everything</button></div></div></div>';
+  animateIn(el);startNet(ov);
+}
+
+/* ---------- plan ---------- */
+function renderPlan(){
+  var el=$('#p-plan'),first=new Date(2027,viewMonth,1),lead=(first.getDay()+6)%7,dim=new Date(2027,viewMonth+1,0).getDate(),i,cells='';
+  for(i=0;i<lead;i++)cells+='<div class="day blank"></div>';
+  for(i=1;i<=dim;i++){
+    var ds='2027-'+pad(viewMonth+1)+'-'+pad(i),ts=tasksOn(ds),dn=ts.filter(function(t){return t.done}).length;
+    cells+='<button class="day'+(ds===sel?' sel':'')+(ds===activeDate?' today':'')+'" data-act="selDay" data-date="'+ds+'" aria-label="'+fmt(ds)+', '+ts.length+' tasks"><span class="dn">'+i+'</span><span class="dots">'+ts.slice(0,5).map(function(t){return '<i style="background:'+catColor(t.cat)+'"></i>'}).join('')+'</span><span class="dfill" style="--f:'+(ts.length?dn/ts.length:0)+'"></span></button>';
+  }
+  var dayTasks=tasksOn(sel),over=S.tasks.filter(function(t){return !t.done&&t.date<activeDate});
+  var up=S.tasks.filter(function(t){return !t.done&&t.date>=activeDate}).sort(function(a,b){return a.date<b.date?-1:1}).slice(0,5);
+  el.innerHTML='<div class="grid g-two"><div class="card"><div class="months-strip">'+MONTHS.map(function(m,k){return '<button class="btn sm'+(k===viewMonth?' on':'')+'" data-act="month" data-m="'+k+'">'+m+'</button>'}).join('')+'</div>'+
+  '<div class="calhead"><h2>'+new Date(2027,viewMonth,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</h2><div class="chips"><button class="btn sm" data-act="monthStep" data-s="-1" aria-label="Previous month">←</button><button class="btn sm" data-act="monthStep" data-s="1" aria-label="Next month">→</button></div></div>'+
+  '<div class="cal">'+['Mo','Tu','We','Th','Fr','Sa','Su'].map(function(d){return '<div class="dow">'+d+'</div>'}).join('')+cells+'</div></div>'+
+  '<div class="card"><h2>'+fmt(sel)+'</h2>'+(dayTasks.length?'<ul class="tasks" style="margin-bottom:14px">'+dayTasks.map(taskRow).join('')+'</ul>':'<div class="empty" style="margin-bottom:14px">No tasks on this day yet.</div>')+
+  '<form data-form="task"><div class="frow wide"><label class="f">New task<input name="title" required maxlength="120" placeholder="What needs doing?" id="tTitle"></label><label class="f">Date<input type="date" name="date" value="'+sel+'" min="'+Y0+'" max="'+Y1+'"></label></div><div class="frow"><label class="f">Category<select name="cat">'+catOptions()+'</select></label><label class="f">Priority<select name="pri"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select></label></div><button class="btn primary" type="submit">Add task</button></form></div></div>'+
+  '<div class="grid g-two"><div class="card"><h2>Carried over</h2>'+(over.length?'<ul class="tasks">'+over.map(taskRow).join('')+'</ul>':'<div class="empty">Nothing overdue.</div>')+'</div><div class="card"><h2>Coming up</h2>'+(up.length?'<ul class="tasks">'+up.map(taskRow).join('')+'</ul>':'<div class="empty">No upcoming tasks.</div>')+'</div></div>';
+}
+
+/* ---------- goals ---------- */
+function renderGoals(){
+  var el=$('#p-goals');
+  var cards=S.goals.map(function(g){
+    var p=Math.round(goalPct(g)*100),left=daysBetween(activeDate,g.deadline);
+    var tot=Math.max(1,daysBetween(Y0,g.deadline)),el2=Math.max(0,daysBetween(Y0,activeDate)),behind=realToday>=Y0&&goalPct(g)<el2/tot-0.15&&p<100;
+    return '<div class="card goal"><div class="ghead"><div style="min-width:0"><h3>'+esc(g.title)+'</h3><div class="gmeta"><i class="dot" style="background:'+catColor(g.cat)+'"></i>'+esc(g.cat)+' · due '+fmtShort(g.deadline)+' · '+(left>=0?left+' days left':'past due')+(p>=100?' <span class="pill good">complete</span>':behind?' <span class="pill bad">behind</span>':' <span class="pill good">on track</span>')+(g.ex?' · <span class="ex">example</span>':'')+'</div></div><button class="icon" data-act="delGoal" data-id="'+g.id+'" aria-label="Delete goal">×</button></div>'+
+    '<div class="lbl" style="margin:0;display:flex;justify-content:space-between"><span>Progress</span><span>'+p+'%</span></div><div class="pbar"><i data-w="'+p+'"></i></div>'+
+    (g.ms.length?g.ms.map(function(m){return '<div class="ms'+(m.done?' done':'')+'"><button class="check'+(m.done?' on':'')+'" data-act="toggleMs" data-g="'+g.id+'" data-id="'+m.id+'" aria-pressed="'+!!m.done+'" aria-label="Toggle milestone: '+esc(m.t)+'"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button><span>'+esc(m.t)+'</span><button class="icon" data-act="delMs" data-g="'+g.id+'" data-id="'+m.id+'" aria-label="Remove milestone">×</button></div>'}).join(''):'<p class="muted small">Add milestones to measure progress.</p>')+
+    '<form class="addline" data-form="ms" data-g="'+g.id+'"><input name="t" required maxlength="80" placeholder="Add a milestone" aria-label="New milestone"><button class="btn" type="submit">Add</button></form></div>';
+  }).join('');
+  el.innerHTML='<div class="card" style="margin-bottom:14px"><h2>New goal</h2><form data-form="goal"><div class="frow"><label class="f">Goal<input name="title" required maxlength="100" placeholder="e.g. Publish a research preprint"></label><label class="f">Category<select name="cat">'+catOptions()+'</select></label><label class="f">Deadline<input type="date" name="deadline" value="2027-12-31" min="'+Y0+'" max="'+Y1+'"></label></div><button class="btn primary" type="submit">Add goal</button></form></div>'+
+  (S.goals.length?'<div class="grid g-3">'+cards+'</div>':'<div class="empty">No goals yet. Add one above, or generate a full roadmap in the AI Lab.</div>');
+  animateIn(el);
+}
+
+/* ---------- habits ---------- */
+var hd=activeDate;
+function renderHabits(){
+  var el=$('#p-habits');
+  var rows=S.habits.map(function(h){
+    var strip='';for(var i=13;i>=0;i--)strip+='<i class="'+(habitDone(addDays(hd,-i),h.id)?'on':'')+'" title="'+fmtShort(addDays(hd,-i))+'"></i>';
+    var on=habitDone(hd,h.id),st=streak(h.id);
+    return '<div class="hrow"><button class="check'+(on?' on':'')+'" data-act="toggleHabit" data-id="'+h.id+'" aria-pressed="'+on+'" aria-label="Check in: '+esc(h.name)+'"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button><div class="hname"><b>'+esc(h.name)+'</b>'+(h.ex?' <span class="ex mono small">example</span>':'')+'<div class="strip" aria-label="Last 14 days">'+strip+'</div></div><span class="streak">'+st+'d</span><button class="icon" data-act="delHabit" data-id="'+h.id+'" aria-label="Delete habit">×</button></div>';
+  }).join('');
+  el.innerHTML='<div class="grid g-two"><div class="card"><div class="datenav"><button class="btn sm" data-act="hdStep" data-s="-1" aria-label="Previous day">←</button><b>'+fmt(hd)+'</b><button class="btn sm" data-act="hdStep" data-s="1" aria-label="Next day">→</button><button class="btn sm" data-act="hdToday">Today</button></div>'+(S.habits.length?rows:'<div class="empty">No habits yet. Add one on the right.</div>')+'</div>'+
+  '<div class="card"><h2>New habit</h2><form data-form="habit"><div class="frow wide"><label class="f">Habit<input name="name" required maxlength="60" placeholder="e.g. Review flashcards"></label><button class="btn primary" type="submit" style="align-self:end">Add</button></div></form><p class="muted small" style="margin-top:10px">Streaks count back from the planner date. A check-in earns 5 XP.</p></div></div>';
+}
+
+/* ---------- study ---------- */
+var T={len:1500,left:1500,run:false,end:0,iv:0};
+function mmss(s){return pad(Math.floor(s/60))+':'+pad(s%60)}
+function updTimer(){
+  var t=$('#tTxt'),r=$('#tRing');
+  if(t)t.textContent=mmss(T.left);
+  if(r)r.style.strokeDashoffset=String(263.9*T.left/T.len);
+  var b=$('#tGo');if(b)b.textContent=T.run?'Pause':'Start';
+}
+function finishFocus(){
+  var m=T.len/60;
+  S.focus[activeDate]=(S.focus[activeDate]||0)+m;
+  var sid=$('#tSubj')&&$('#tSubj').value,s=S.subjects.filter(function(x){return x.id===sid})[0];
+  if(s)s.minutes+=m;
+  save();T.left=T.len;toast('Focus session logged: '+m+' minutes.');
+  headerUpdate();if(currentTab==='study')renderStudy();
+}
+function tick(){
+  if(!T.run)return;
+  T.left=Math.max(0,Math.round((T.end-Date.now())/1000));updTimer();
+  if(T.left<=0){T.run=false;clearInterval(T.iv);finishFocus()}
+}
+function renderStudy(){
+  var el=$('#p-study'),ts=T.run?$('#tSubj')&&$('#tSubj').value:'';
+  var total=0;Object.keys(S.focus).forEach(function(k){total+=S.focus[k]});
+  var cards=S.subjects.map(function(s){
+    var p=Math.round(subPct(s)*100);
+    return '<div class="card subj"><div class="ghead"><div style="min-width:0"><h3>'+esc(s.name)+'</h3><div class="gmeta"><i class="dot" style="background:hsl('+s.hue+' 70% 58%)"></i>'+p+'% covered · '+s.minutes+' min studied'+(s.ex?' · <span class="ex">example</span>':'')+'</div></div><button class="icon" data-act="delSub" data-id="'+s.id+'" aria-label="Delete subject">×</button></div><div class="pbar"><i data-w="'+p+'"></i></div>'+
+    s.topics.map(function(t){return '<div class="ms'+(t.done?' done':'')+'"><button class="check'+(t.done?' on':'')+'" data-act="toggleTopic" data-s="'+s.id+'" data-id="'+t.id+'" aria-pressed="'+!!t.done+'" aria-label="Toggle topic: '+esc(t.t)+'"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></button><span>'+esc(t.t)+'</span><button class="icon" data-act="delTopic" data-s="'+s.id+'" data-id="'+t.id+'" aria-label="Remove topic">×</button></div>'}).join('')+
+    '<form class="addline" data-form="topic" data-s="'+s.id+'"><input name="t" required maxlength="80" placeholder="Add a topic" aria-label="New topic"><button class="btn" type="submit">Add</button></form></div>';
+  }).join('');
+  el.innerHTML='<div class="grid g-two"><div class="card"><h2>Focus timer</h2><div class="timer"><div class="timerRing"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42" fill="none" stroke-width="7"/><circle class="val" id="tRing" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="263.9" style="stroke-dashoffset:'+(263.9*T.left/T.len)+'"/></svg><div class="tt" id="tTxt">'+mmss(T.left)+'</div></div>'+
+  '<div class="tctl"><div class="chips">'+[15,25,50].map(function(m){return '<button class="btn sm'+(T.len===m*60?' on':'')+'" data-act="tLen" data-m="'+m+'">'+m+' min</button>'}).join('')+'</div>'+
+  '<label class="f">Credit to<select id="tSubj"><option value="">No subject</option>'+S.subjects.map(function(s){return '<option value="'+s.id+'"'+(s.id===ts?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</select></label>'+
+  '<div class="chips"><button class="btn primary" id="tGo" data-act="tGo">'+(T.run?'Pause':'Start')+'</button><button class="btn" data-act="tReset">Reset</button><button class="btn" data-act="tLog">Log '+(T.len/60)+' min now</button></div></div></div></div>'+
+  '<div class="card"><h2>New subject</h2><form data-form="subject"><div class="frow wide"><label class="f">Subject<input name="name" required maxlength="60" placeholder="e.g. Computer Networks"></label><button class="btn primary" type="submit" style="align-self:end">Add</button></div></form><div class="lbl" style="margin-top:14px">Total focus time</div><div style="font:700 2rem var(--font-d)"><span data-count="'+Math.round(total)+'">0</span> <span class="muted" style="font:500 .9rem var(--font-m)">minutes</span></div></div></div>'+
+  (S.subjects.length?'<div class="grid g-3">'+cards+'</div>':'<div class="empty">Add a subject, then list its topics to track coverage.</div>');
+  animateIn(el);
+}
+
+/* ---------- AI lab ---------- */
+var PATHS={
+  ml:{name:'ML / AI engineer',m:[
+    ['Python and math refresh','Finish NumPy and pandas drills plus a linear algebra recap'],
+    ['Classical ML','Build regression and classification notebooks on two datasets'],
+    ['Evaluation and features','Write a model report with cross-validation and error analysis'],
+    ['Deep learning basics','Train a small CNN from scratch in PyTorch'],
+    ['NLP and transformers','Fine-tune a small transformer on a text task'],
+    ['Project one, end to end','Ship a model behind a simple API with a demo page'],
+    ['Internship and research push','Apply to 15 AI roles or labs and send 5 cold emails'],
+    ['MLOps basics','Containerise and monitor the deployed model'],
+    ['LLM applications','Build a retrieval-augmented app and evaluate its answers'],
+    ['Reproduce a paper','Re-implement a result and write a two-page summary'],
+    ['Portfolio polish','Publish three write-ups and clean every repo'],
+    ['Review and plan 2028','Retrospective, gap list and next-year goals']]},
+  dsa:{name:'Placements and DSA',m:[
+    ['Arrays, strings, hashing','Solve 25 easy and medium problems'],
+    ['Two pointers and sliding window','Solve 25 problems and write pattern notes'],
+    ['Linked lists, stacks, queues','Implement each from scratch and solve 20 problems'],
+    ['Trees and heaps','Cover traversals, BST and priority queues'],
+    ['Graphs','BFS, DFS, shortest paths and union-find'],
+    ['Dynamic programming','Learn 8 core patterns with 30 problems'],
+    ['Core CS subjects','Revise OS, DBMS and networks with one-page sheets'],
+    ['System design basics','Design a URL shortener and a chat service'],
+    ['Mock interviews','Do 8 timed mocks with a friend'],
+    ['Applications','Send 30 tailored applications'],
+    ['Weak-spot repair','Redo the 30 problems you failed first time'],
+    ['Interview season','Daily warm-up problem and two mocks a week']]},
+  web:{name:'Full-stack plus AI apps',m:[
+    ['HTML, CSS, JavaScript','Rebuild three real sites without a framework'],
+    ['TypeScript and React','Build a task app with routing and state'],
+    ['Backend and APIs','Write a REST API with auth and tests'],
+    ['Databases','Model a schema, write joins and add indexes'],
+    ['Deploy and ship','Put one full app online with CI'],
+    ['LLM API basics','Add a chat feature with streaming and prompts'],
+    ['Retrieval and tools','Build a search-backed assistant with citations'],
+    ['Quality','Add tests, monitoring and rate limits'],
+    ['Open source','Land two merged pull requests'],
+    ['Capstone','Launch a product with ten real users'],
+    ['Portfolio','Case studies for your three best projects'],
+    ['Review and plan 2028','Retrospective and next-year goals']]},
+  res:{name:'Research and grad school',m:[
+    ['Math foundations','Probability, linear algebra and calculus problem sets'],
+    ['Reading habit','Read and summarise 8 papers in your area'],
+    ['Pick a question','Write a one-page research proposal'],
+    ['Find a mentor','Email 10 professors with a specific question'],
+    ['Reproduce baselines','Run two baselines and log every result'],
+    ['First experiments','Test your idea and keep an experiment diary'],
+    ['Write','Draft the introduction and related work'],
+    ['Iterate','Run ablations and fix the weakest result'],
+    ['Preprint','Post a short paper or workshop submission'],
+    ['Applications','Statement of purpose and recommender plan'],
+    ['Tests and deadlines','GRE or equivalent if needed, application checklist'],
+    ['Review and plan 2028','Retrospective and next-year goals']]}
+};
+var PROMPTS=[
+  ['Explain it like a mentor','Explain [topic] to me as if I am a second-year CS student. Start with an analogy, then the formal idea, then a five-line code example, then ask me three questions to test it.'],
+  ['Debug with me','Here is my code and the error. Do not fix it yet. Ask up to three questions that narrow down the cause, then guide me to the fix step by step.'],
+  ['Mock interviewer','Act as a DSA interviewer. Give me one medium problem, wait for my approach, and only hint when I ask. Grade me on clarity, complexity and edge cases at the end.'],
+  ['Paper summary','Summarise this paper as: problem, key idea, method, results, limitations, and one experiment I could reproduce in a weekend.'],
+  ['Weekly plan','I have [hours] hours this week, exams on [dates] and these goals: [goals]. Build a day-by-day plan in 25-minute blocks with one rest day.'],
+  ['Code review','Review this code for readability, bugs, time complexity and missing tests. List the top three changes ranked by impact.']
+];
+var CARDS=[
+  ['Bias vs variance','Bias is error from overly simple assumptions. Variance is sensitivity to the training set. More complexity lowers bias and raises variance.'],
+  ['What does backpropagation compute?','Gradients of the loss with respect to every weight, using the chain rule from the output layer back to the input.'],
+  ['Binary search complexity','O(log n) on a sorted array, because every step halves the remaining range.'],
+  ['Why regularise a model?','It penalises complexity (L1, L2, dropout) so the model generalises instead of memorising noise.'],
+  ['What is a deadlock?','Processes wait on each other forever. It needs mutual exclusion, hold and wait, no preemption and circular wait at once.'],
+  ['Precision vs recall','Precision = TP / (TP + FP): how clean your positives are. Recall = TP / (TP + FN): how many real positives you caught.'],
+  ['What does attention do?','Each token scores every other token and takes a weighted mix of their values, gathering context in parallel.'],
+  ['What does ACID stand for?','Atomicity, Consistency, Isolation, Durability. Transactions are all-or-nothing and survive crashes.'],
+  ['Signs of overfitting','Training loss keeps falling while validation loss rises or stalls.'],
+  ['What is gradient descent?','Step the weights against the gradient, scaled by the learning rate, to reduce the loss.'],
+  ['BFS vs DFS','BFS uses a queue and finds shortest paths in unweighted graphs. DFS goes deep first and suits cycle checks and topological order.'],
+  ['What is RAG?','Retrieval-augmented generation: fetch relevant documents first, then give them to an LLM so answers are grounded in them.']
+];
+var road=null,cardIdx=0,aiBuilt=false,asking=false;
+function buildAI(){
+  var el=$('#p-ai');aiBuilt=true;
+  el.innerHTML='<div class="grid g-two"><div class="card"><h2>Roadmap generator<span class="tagai">AI</span></h2><form data-form="road"><div class="frow"><label class="f">Target<select name="path">'+Object.keys(PATHS).map(function(k){return '<option value="'+k+'">'+PATHS[k].name+'</option>'}).join('')+'</select></label><label class="f">Hours per week<input type="number" name="hours" value="12" min="3" max="40"></label></div><button class="btn primary" type="submit">Generate 12-month plan</button></form></div>'+
+  '<div class="card"><h2>Ask the mentor<span class="tagai">AI</span></h2><form data-form="ask"><label class="f">Your question<textarea name="q" id="aiQ" maxlength="600" placeholder="Plan my week, explain backpropagation, or review my goals"></textarea></label><div class="chips" style="margin:8px 0"><button type="button" class="btn sm" data-act="chip" data-q="Plan my next 7 days using my goals and tasks.">Plan my week</button><button type="button" class="btn sm" data-act="chip" data-q="Explain backpropagation simply, with a tiny example.">Explain backprop</button><button type="button" class="btn sm" data-act="chip" data-q="How should I prepare for DSA interviews in 8 weeks?">8-week DSA plan</button><button type="button" class="btn sm" data-act="chip" data-q="Review my goals and tell me what to fix.">Review my goals</button></div><button class="btn primary" type="submit" id="aiGo">Ask</button></form><div class="aiout" id="aiOut" role="status" aria-live="polite">Answers appear here. If live AI is not available in this view, an offline coach answers from built-in notes.</div></div></div>'+
+  '<div id="roadBox"></div>'+
+  '<div class="grid g-two"><div class="card"><h2>Flashcards: ML and CS core</h2><div id="cardsBox"></div></div><div class="card"><h2>Prompt library</h2><div style="display:flex;flex-direction:column;gap:8px">'+PROMPTS.map(function(p,i){return '<div class="prompt"><b>'+p[0]+'</b><p>'+esc(p[1])+'</p><div><button class="btn sm" data-act="copyPrompt" data-i="'+i+'">Copy prompt</button></div></div>'}).join('')+'</div></div></div>';
+  renderRoad();renderCards();
+}
+function renderRoad(){
+  var box=$('#roadBox');if(!box)return;
+  if(!road){box.innerHTML='';return}
+  var P=PATHS[road.path],h=road.hours,per=Math.max(1,Math.round(h*4*0.6));
+  box.innerHTML='<div class="card" style="margin-bottom:14px"><div class="sec"><h2>'+P.name+' · '+h+' h/week</h2><button class="btn primary" data-act="roadAdd">Add as 4 quarterly goals</button></div><p class="muted small">Plan sized for about '+per+' focused hours a month on the main theme. Adjust freely.</p><div class="road">'+
+  P.m.map(function(m,i){return '<div class="rm" style="animation-delay:'+(i*45)+'ms"><div class="mo">'+MONTHS[i].toUpperCase()+' 2027</div><b>'+m[0]+'</b><span>'+m[1]+'</span></div>'}).join('')+'</div></div>';
+}
+function renderCards(){
+  var box=$('#cardsBox');if(!box)return;
+  var c=CARDS[cardIdx],known=CARDS.filter(function(_,i){return S.cards[i]}).length;
+  box.innerHTML='<div class="lbl" style="display:flex;justify-content:space-between"><span>Card '+(cardIdx+1)+' of '+CARDS.length+'</span><span>'+known+' mastered</span></div><div class="pbar" style="margin-bottom:0"><i data-w="'+Math.round(known/CARDS.length*100)+'"></i></div>'+
+  '<div class="flipwrap"><div class="flip" id="flip" data-act="flip" role="button" tabindex="0" aria-label="Flip card"><div class="face"><small>Question</small><b>'+esc(c[0])+'</b></div><div class="face back"><small>Answer</small><span>'+esc(c[1])+'</span></div></div></div>'+
+  '<div class="chips"><button class="btn sm" data-act="cardPrev">Previous</button><button class="btn sm" data-act="flip">Flip</button><button class="btn sm" data-act="cardAgain">Again later</button><button class="btn primary sm" data-act="cardKnow">Got it</button></div>';
+  animateIn(box);
+}
+var KB=[
+  [/backprop|gradient/,'Backpropagation applies the chain rule layer by layer. Run the forward pass and save each activation. Compute the loss. Then walk backwards, multiplying the upstream gradient by each local derivative to get dLoss/dWeight. Finally nudge every weight against its gradient. Try it by hand on a network with one hidden neuron.'],
+  [/dsa|interview|leetcode|algorithm/,'8-week DSA plan: weeks 1-2 arrays, strings and hashing. Week 3 two pointers and windows. Week 4 linked lists, stacks, trees. Week 5 graphs. Week 6 dynamic programming. Week 7 mixed timed sets. Week 8 mock interviews. Do 2 problems a day, and redo every failure after 3 days.'],
+  [/week|plan|schedule/,'Weekly plan: choose three goals for the week. Put the hardest one in your first focus block each day. Use 25-minute sessions with 5-minute breaks, aim for four a day, and keep one day light. Check the Plan tab each morning and move anything unfinished instead of piling on.'],
+  [/goal|review/,'Goal review: for each goal, make sure it has three milestones, one deadline and one task scheduled this week. Goals with no scheduled task this week are the ones that stall. Finish the oldest milestone before opening a new goal.'],
+  [/sleep|burn|stress|tired/,'Protect sleep before exams. Cut the plan to the two highest-impact tasks a day, take one full rest day weekly, and move practice earlier in the day. Talk to a friend or a counsellor if the stress keeps building.'],
+  [/ml|machine|neural|model/,'For ML progress, alternate theory and projects. Learn one idea, apply it to a small dataset the same day, and write three lines on what surprised you. Always keep a held-out test set and compare against a simple baseline first.']
+];
+function offline(q){
+  var l=q.toLowerCase();
+  for(var i=0;i<KB.length;i++)if(KB[i][0].test(l))return KB[i][1];
+  return 'Pick one small, specific next step and schedule it today. Work in 25-minute focus sessions, review what you learned at the end, and write down the next step before you stop. Ask me about plans, DSA, ML concepts or goal reviews for more detail.';
+}
+function summary(){
+  var c=counts();
+  return 'Goals: '+(S.goals.map(function(g){return g.title+' ('+Math.round(goalPct(g)*100)+'%, due '+g.deadline+')'}).join('; ')||'none')+'. Subjects: '+(S.subjects.map(function(s){return s.name+' '+Math.round(subPct(s)*100)+'%'}).join(', ')||'none')+'. Tasks finished '+c.td+' of '+c.tAll+'. Focus minutes total '+c.fm+'. Open tasks soon: '+(S.tasks.filter(function(t){return !t.done}).slice(0,6).map(function(t){return t.title+' on '+t.date}).join('; ')||'none')+'.';
+}
+function ask(q){
+  if(asking)return;
+  var out=$('#aiOut'),btn=$('#aiGo');
+  asking=true;btn.disabled=true;out.innerHTML='Thinking<span class="cur"></span>';
+  var useOffline=function(note){out.textContent=(note?note+'\n\n':'')+offline(q);asking=false;btn.disabled=false};
+  var cl=window.claude;
+  if(!cl||!cl.use){useOffline('Offline coach:');return}
+  cl.use('sample').then(function(sample){
+    if(!sample){useOffline('Offline coach (live AI is not available in this view):');return}
+    var prompt='You are a concise, encouraging study coach for a computer science student planning 2027. Planner snapshot: '+summary()+'\n\nQuestion: '+q+'\n\nAnswer in under 180 words with concrete steps. Plain text, no markdown headings.';
+    return sample(prompt,{cache:false,modelTier:'quick',onText:function(r){out.textContent=r.text}}).then(function(){asking=false;btn.disabled=false});
+  }).catch(function(e){
+    useOffline(e&&e.code==='not_granted'?'Offline coach (AI access was declined):':'Offline coach (live AI did not respond):');
+  });
+}
+
+/* ---------- study / header / routing ---------- */
+var currentTab='dashboard';
+function headerUpdate(){
+  var c=counts(),L=levelInfo(c.xp),yr=yearInfo();
+  $('#hdrSub').textContent=realToday<Y0?yr.line+' · preview of '+fmtShort(activeDate):yr.line;
+  $('#lvlName').textContent='Lv '+L.lvl+' '+L.name;
+  $('#xpTxt').textContent=c.xp+' XP';
+  $('#xpFill').style.width=Math.round(L.pct*100)+'%';
+  if(L.lvl>S.lastLevel){toast('Level up: '+L.name+'.');S.lastLevel=L.lvl;save()}
+}
+function render(){
+  headerUpdate();
+  if(currentTab!=='dashboard')stopNet();
+  if(currentTab==='dashboard')renderDash();
+  else if(currentTab==='plan')renderPlan();
+  else if(currentTab==='goals')renderGoals();
+  else if(currentTab==='habits')renderHabits();
+  else if(currentTab==='study')renderStudy();
+  else if(currentTab==='ai'){if(!aiBuilt)buildAI()}
+}
+var TABS=['dashboard','plan','goals','habits','study','ai'];
+function showTab(t){
+  if(TABS.indexOf(t)<0)t='dashboard';
+  currentTab=t;
+  TABS.forEach(function(n){$('#p-'+n).hidden=n!==t});
+  $$('.tab').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tab===t))});
+  render();
+}
+function go(t){if(location.hash==='#'+t)showTab(t);else location.hash=t}
+
+/* ---------- events ---------- */
+function changed(){save();render()}
+document.addEventListener('click',function(e){
+  var tb=e.target.closest('[data-tab]');if(tb){go(tb.dataset.tab);return}
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var a=b.dataset.act,id=b.dataset.id,x;
+  if(a==='theme'){
+    var cur=S.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+    S.theme=cur==='light'?'dark':'light';applyTheme();save();return;
+  }
+  if(a==='toggleTask'){x=S.tasks.filter(function(t){return t.id===id})[0];if(x){x.done=!x.done;x.doneOn=x.done?activeDate:null;if(x.done)burst(b);changed()}return}
+  if(a==='delTask'){S.tasks=S.tasks.filter(function(t){return t.id!==id});changed();return}
+  if(a==='selDay'||a==='heatSel'){
+    sel=b.dataset.date;viewMonth=parse(sel).getMonth();
+    if(a==='heatSel')go('plan');else render();return;
+  }
+  if(a==='month'){viewMonth=+b.dataset.m;render();return}
+  if(a==='monthStep'){viewMonth=Math.min(11,Math.max(0,viewMonth+(+b.dataset.s)));render();return}
+  if(a==='toggleMs'){
+    x=S.goals.filter(function(g){return g.id===b.dataset.g})[0];
+    if(x){var m=x.ms.filter(function(q){return q.id===id})[0];if(m){m.done=!m.done;if(m.done)burst(b);if(m.done&&goalPct(x)===1)toast('Goal complete: '+x.title);changed()}}return;
+  }
+  if(a==='delMs'){x=S.goals.filter(function(g){return g.id===b.dataset.g})[0];if(x){x.ms=x.ms.filter(function(q){return q.id!==id});changed()}return}
+  if(a==='delGoal'){S.goals=S.goals.filter(function(g){return g.id!==id});changed();return}
+  if(a==='toggleHabit'){
+    var arr=S.habitLog[hd]||[],i=arr.indexOf(id);
+    if(i>-1)arr.splice(i,1);else{arr.push(id);burst(b)}
+    if(arr.length)S.habitLog[hd]=arr;else delete S.habitLog[hd];changed();return;
+  }
+  if(a==='delHabit'){S.habits=S.habits.filter(function(h){return h.id!==id});changed();return}
+  if(a==='hdStep'){hd=clampY(addDays(hd,+b.dataset.s));render();return}
+  if(a==='hdToday'){hd=activeDate;render();return}
+  if(a==='toggleTopic'){
+    x=S.subjects.filter(function(s){return s.id===b.dataset.s})[0];
+    if(x){var t=x.topics.filter(function(q){return q.id===id})[0];if(t){t.done=!t.done;if(t.done)burst(b);changed()}}return;
+  }
+  if(a==='delTopic'){x=S.subjects.filter(function(s){return s.id===b.dataset.s})[0];if(x){x.topics=x.topics.filter(function(q){return q.id!==id});changed()}return}
+  if(a==='delSub'){S.subjects=S.subjects.filter(function(s){return s.id!==id});changed();return}
+  if(a==='tLen'){if(!T.run){T.len=+b.dataset.m*60;T.left=T.len;renderStudy()}return}
+  if(a==='tGo'){
+    if(T.run){T.run=false;clearInterval(T.iv)}
+    else{T.run=true;T.end=Date.now()+T.left*1000;clearInterval(T.iv);T.iv=setInterval(tick,250)}
+    updTimer();return;
+  }
+  if(a==='tReset'){T.run=false;clearInterval(T.iv);T.left=T.len;updTimer();return}
+  if(a==='tLog'){finishFocus();return}
+  if(a==='clearEx'){
+    var gone={};S.habits.forEach(function(h){if(h.ex)gone[h.id]=1});
+    S.tasks=S.tasks.filter(function(t){return !t.ex});S.goals=S.goals.filter(function(g){return !g.ex});
+    S.habits=S.habits.filter(function(h){return !h.ex});S.subjects=S.subjects.filter(function(s){return !s.ex});
+    Object.keys(S.habitLog).forEach(function(k){S.habitLog[k]=S.habitLog[k].filter(function(i){return !gone[i]});if(!S.habitLog[k].length)delete S.habitLog[k]});
+    changed();toast('Examples cleared. The planner is yours now.');return;
+  }
+  if(a==='chip'){$('#aiQ').value=b.dataset.q;ask(b.dataset.q);return}
+  if(a==='copyPrompt'){
+    var txt=PROMPTS[+b.dataset.i][1];
+    var fallback=function(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Prompt copied.')}catch(er){toast('Select and copy the text manually.')}ta.remove()};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast('Prompt copied.')},fallback);else fallback();
+    return;
+  }
+  if(a==='flip'){var f=$('#flip');if(f)f.classList.toggle('on');return}
+  if(a==='cardPrev'){cardIdx=(cardIdx+CARDS.length-1)%CARDS.length;renderCards();return}
+  if(a==='cardAgain'){delete S.cards[cardIdx];save();cardIdx=(cardIdx+1)%CARDS.length;renderCards();return}
+  if(a==='cardKnow'){S.cards[cardIdx]=1;save();burst(b);cardIdx=(cardIdx+1)%CARDS.length;renderCards();return}
+  if(a==='roadAdd'&&road){
+    var P=PATHS[road.path],qs=[['Q1 ','2027-03-31',0],['Q2 ','2027-06-30',3],['Q3 ','2027-09-30',6],['Q4 ','2027-12-31',9]];
+    qs.forEach(function(q){S.goals.push({id:uid(),title:q[0]+P.name+': '+P.m[q[2]][0]+' to '+P.m[q[2]+2][0],cat:road.path==='dsa'?'Placements':road.path==='web'?'Projects':'AI/ML',deadline:q[1],ms:P.m.slice(q[2],q[2]+3).map(function(m){return {id:uid(),t:m[1],done:false}})})});
+    save();headerUpdate();toast('Added 4 quarterly goals. Open the Goals tab to track them.');return;
+  }
+  if(a==='bkCopy'){
+    var ta=$('#bk');ta.value=JSON.stringify(S);ta.select();
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(function(){toast('Backup copied. Paste it somewhere safe.')},function(){toast('Backup is selected. Copy it with your keyboard.')});
+    else toast('Backup is selected. Copy it with your keyboard.');
+    return;
+  }
+  if(a==='bkRestore'){
+    try{var o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.tasks))throw 0;S=Object.assign(blank(),o);applyTheme();changed();toast('Backup restored.')}
+    catch(er){toast('That text is not a valid backup.')}
+    return;
+  }
+  if(a==='bkReset'){
+    if(b.dataset.armed){S=blank();applyTheme();T.run=false;clearInterval(T.iv);changed();toast('Everything was reset.')}
+    else{b.dataset.armed='1';b.textContent='Click again to erase all data';setTimeout(function(){delete b.dataset.armed;if(b.isConnected)b.textContent='Reset everything'},4000)}
+    return;
+  }
+});
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&e.target.id==='flip'){e.preventDefault();e.target.classList.toggle('on')}
+});
+document.addEventListener('submit',function(e){
+  var f=e.target.closest('form[data-form]');if(!f)return;
+  e.preventDefault();
+  var d={};new FormData(f).forEach(function(v,k){d[k]=String(v)});
+  var k=f.dataset.form,x;
+  if(k==='task'){
+    var title=(d.title||'').trim();if(!title)return;
+    var dt=d.date||sel;S.tasks.push({id:uid(),title:title,date:dt,cat:d.cat,pri:d.pri,done:false});
+    if(dt>=Y0&&dt<=Y1){sel=dt;viewMonth=parse(dt).getMonth()}changed();toast('Task added for '+fmtShort(dt)+'.');
+  }else if(k==='goal'){
+    var t2=(d.title||'').trim();if(!t2)return;
+    S.goals.push({id:uid(),title:t2,cat:d.cat,deadline:d.deadline||Y1,ms:[]});changed();toast('Goal added. Add milestones to track progress.');
+  }else if(k==='ms'){
+    x=S.goals.filter(function(g){return g.id===f.dataset.g})[0];var tt=(d.t||'').trim();
+    if(x&&tt){x.ms.push({id:uid(),t:tt,done:false});changed()}
+  }else if(k==='habit'){
+    var n=(d.name||'').trim();if(n){S.habits.push({id:uid(),name:n});changed()}
+  }else if(k==='subject'){
+    var sn=(d.name||'').trim();if(sn){S.subjects.push({id:uid(),name:sn,hue:Math.floor(Math.random()*360),minutes:0,topics:[]});changed()}
+  }else if(k==='topic'){
+    x=S.subjects.filter(function(s){return s.id===f.dataset.s})[0];var tp=(d.t||'').trim();
+    if(x&&tp){x.topics.push({id:uid(),t:tp,done:false});changed()}
+  }else if(k==='road'){
+    road={path:d.path,hours:Math.min(40,Math.max(3,+d.hours||12))};renderRoad();
+    var rb=$('#roadBox');if(rb&&rb.scrollIntoView)rb.scrollIntoView({behavior:reduced?'auto':'smooth',block:'nearest'});
+  }else if(k==='ask'){
+    var q=(d.q||'').trim();if(q)ask(q);
+  }
+});
+window.addEventListener('hashchange',function(){showTab(location.hash.slice(1))});
+applyTheme();
+showTab(location.hash.slice(1)||'dashboard');
+})();
+</script>
+
+</body></html>
